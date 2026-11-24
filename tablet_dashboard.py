@@ -89,24 +89,37 @@ def header(path, mtime, df):
 
 
 def view_summary(df):
+    w = Console().width
+    narrow = w < 70   # 筆電上三格並排時，拿掉次要欄位
+    pct_w = 16        # 「 299/306 97.7%」文字長度
     os_t = Table(title="依作業系統（本月上網）", expand=True, title_style="bold")
-    os_t.add_column("作業系統"); os_t.add_column("上網率")
-    os_t.add_column("7 日內", justify="right"); os_t.add_column("從未", justify="right")
+    os_t.add_column("系統", no_wrap=True); os_t.add_column("上網率", no_wrap=True)
+    if not narrow:
+        os_t.add_column("7 日內", justify="right"); os_t.add_column("從未", justify="right")
+    bw = max(4, min(24, w - (9 + 7 + pct_w) - (0 if narrow else 16)))
     for name, g in df.groupby("作業系統"):
-        os_t.add_row(str(name), bar(int(g["本月上網"].sum()), len(g)),
-                     str(int((g["天數"] <= 7).sum())), str(int(g["dt"].isna().sum())))
+        row = [str(name), bar(int(g["本月上網"].sum()), len(g), bw)]
+        if not narrow:
+            row += [str(int((g["天數"] <= 7).sum())), str(int(g["dt"].isna().sum()))]
+        os_t.add_row(*row)
 
     cart = Table(title="iPad 各車", expand=True, title_style="bold")
-    cart.add_column("車"); cart.add_column("位置"); cart.add_column("本月上網")
+    cart.add_column("車", no_wrap=True)
+    if not narrow:
+        cart.add_column("位置", no_wrap=True)
+    cart.add_column("本月上網", no_wrap=True)
+    cw = max(4, min(16, w - (5 + 7 + pct_w) - (0 if narrow else 20)))
     ip = df[df["iOS"]]
     for c, g in sorted(ip.groupby("車號"), key=lambda x: x[0]):
-        cart.add_row(f"{c} 車", IPAD_CART_LOC.get(c, "未知"), bar(int(g["本月上網"].sum()), len(g), 16))
+        row = [f"{c} 車"] + ([] if narrow else [IPAD_CART_LOC.get(c, "未知")])
+        cart.add_row(*row, bar(int(g["本月上網"].sum()), len(g), cw))
 
     loc = Table(title="Surface GO 各位置", expand=True, title_style="bold")
-    loc.add_column("位置"); loc.add_column("本月上網")
+    loc.add_column("位置", no_wrap=True); loc.add_column("本月上網", no_wrap=True)
+    lw = max(4, min(16, w - (13 + 7 + pct_w)))
     sg = df[df["位置"].notna()]
     for l, g in sorted(sg.groupby("位置"), key=lambda x: natural_key(x[0])):
-        loc.add_row(str(l), bar(int(g["本月上網"].sum()), len(g), 16))
+        loc.add_row(str(l), bar(int(g["本月上網"].sum()), len(g), lw))
     return Group(os_t, cart, loc)
 
 
