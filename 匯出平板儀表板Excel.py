@@ -38,7 +38,8 @@ by_group = by_group.sort_values(["類型", "群組"]).reset_index(drop=True)
 off = df[~df["ok"]].copy()
 off["未連線天數"] = pd.to_numeric(off["未連線天數"], errors="coerce")
 off["類型"] = pd.Categorical(off["類型"], ["iPad", "Surface GO"], ordered=True)
-off = off.sort_values(["類型", "未連線天數", "載具"], ascending=[True, False, True], na_position="first")
+# 先分系統，再按車次：iPad 編號首字母＝車號；Surface GO 編號（SG-001…）依車連號排列
+off = off.sort_values(["類型", "載具"])
 off["最後連線日"] = off["最後連線日"].fillna("從未連線")
 off = off[["載具", "類型", "群組", "最後連線日", "未連線天數", "serialNumber"]].rename(
     columns={"載具": "編號", "群組": "位置", "最後連線日": "最後連線", "serialNumber": "序號"})
