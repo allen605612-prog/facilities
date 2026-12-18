@@ -37,7 +37,8 @@ by_group = df.groupby(["類型", "群組"]).apply(stat, include_groups=False).re
 by_group = by_group.sort_values(["類型", "群組"]).reset_index(drop=True)
 off = df[~df["ok"]].copy()
 off["未連線天數"] = pd.to_numeric(off["未連線天數"], errors="coerce")
-off = off.sort_values(["未連線天數", "載具"], ascending=[False, True], na_position="first")
+off["類型"] = pd.Categorical(off["類型"], ["iPad", "Surface GO"], ordered=True)
+off = off.sort_values(["類型", "未連線天數", "載具"], ascending=[True, False, True], na_position="first")
 off["最後連線日"] = off["最後連線日"].fillna("從未連線")
 off = off[["載具", "類型", "群組", "最後連線日", "未連線天數", "serialNumber"]].rename(
     columns={"載具": "編號", "群組": "位置", "最後連線日": "最後連線", "serialNumber": "序號"})
